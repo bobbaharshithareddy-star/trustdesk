@@ -1,0 +1,72 @@
+server:
+  port: ${PORT:8080}
+  # Tomcat worker pool: long-running eval runs execute on a separate executor,
+  # so these threads stay free for normal API traffic.
+  tomcat:
+    threads:
+      max: 50
+
+spring:
+  application:
+    name: trustdesk
+  datasource:
+    # Persistent file-based H2 by default (survives restarts). Docker uses PostgreSQL (see application-postgres.yml).
+    url: ${DB_URL:jdbc:h2:file:./trustdesk-db/trustdesk;AUTO_SERVER=TRUE}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        auto_quote_keyword: true
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    default-property-inclusion: always
+    serialization:
+      write-dates-as-timestamps: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+trustdesk:
+  # Optional external data directory. Empty = use the bundled classpath copy (src/main/resources/seed).
+  data-dir: ${TRUSTDESK_DATA_DIR:}
+  seed-on-startup: ${TRUSTDESK_SEED_ON_STARTUP:true}
+  auth:
+    # Secret used to sign demo bearer tokens. Override in any shared environment.
+    token-secret: ${TRUSTDESK_TOKEN_SECRET:change-me-demo-secret-please-override}
+    token-ttl-minutes: ${TRUSTDESK_TOKEN_TTL_MINUTES:720}
+    users:
+      - username: agent
+        password: ${TRUSTDESK_AGENT_PASSWORD:agent123}
+        role: support_agent
+      - username: manager
+        password: ${TRUSTDESK_MANAGER_PASSWORD:manager123}
+        role: support_manager
+      - username: admin
+        password: ${TRUSTDESK_ADMIN_PASSWORD:admin123}
+        role: admin
+  ai:
+    # deterministic (default, offline, reproducible) | openai (any OpenAI-compatible chat completions API)
+    provider: ${TRUSTDESK_AI_PROVIDER:deterministic}
+    openai:
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+      api-key: ${OPENAI_API_KEY:}
+      model: ${OPENAI_MODEL:gpt-4o-mini}
+      timeout-seconds: ${OPENAI_TIMEOUT_SECONDS:20}
+  retrieval:
+    top-k: 4
+  eval:
+    # When true the app runs data/eval_cases.jsonl once, writes reports/ and exits (used by `--trustdesk.eval.run-and-exit=true`).
+    run-and-exit: false
+    report-dir: ${TRUSTDESK_REPORT_DIR:reports}

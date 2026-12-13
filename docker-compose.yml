@@ -1,0 +1,53 @@
+# One command: docker compose up --build
+#   UI:       http://localhost:3000   (login: manager / manager123)
+#   API:      http://localhost:8080/api
+#   Swagger:  http://localhost:8080/swagger-ui.html
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: trustdesk
+      POSTGRES_USER: trustdesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trustdesk}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trustdesk -d trustdesk"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+      args:
+        SKIP_TESTS: ${SKIP_TESTS:-false}
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_URL: jdbc:postgresql://postgres:5432/trustdesk
+      DB_USER: trustdesk
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-trustdesk}
+      TRUSTDESK_TOKEN_SECRET: ${TRUSTDESK_TOKEN_SECRET:-change-me-in-production}
+      TRUSTDESK_AI_PROVIDER: ${TRUSTDESK_AI_PROVIDER:-deterministic}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      TRUSTDESK_REPORT_DIR: /app/reports
+    volumes:
+      - ./reports:/app/reports
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:

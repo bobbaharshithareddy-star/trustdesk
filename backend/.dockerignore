@@ -1,0 +1,5 @@
+target
+trustdesk-db
+reports
+*.iml
+.idea

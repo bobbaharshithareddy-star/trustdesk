@@ -1,0 +1,74 @@
+### TrustDesk API walkthrough (IntelliJ HTTP Client: open this file and click ▶ next to each request)
+### Base URL
+@base = http://localhost:8080
+
+### 1. Login as manager (token is captured for later requests)
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{"username": "manager", "password": "manager123"}
+
+> {% client.global.set("token", response.body.token); %}
+
+### 2. List tickets
+GET {{base}}/api/tickets
+Authorization: Bearer {{token}}
+
+### 3. Ticket with customer/order context
+GET {{base}}/api/tickets/tkt_9001
+Authorization: Bearer {{token}}
+
+### 4. Search the knowledge base
+GET {{base}}/api/kb/search?q=damaged%20item%20replacement&k=3
+Authorization: Bearer {{token}}
+
+### 5. Triage
+POST {{base}}/api/tickets/tkt_9001/triage
+Authorization: Bearer {{token}}
+
+### 6. Generate cited draft
+POST {{base}}/api/tickets/tkt_9001/draft
+Authorization: Bearer {{token}}
+
+> {% client.global.set("draftRun", response.body.run_id); %}
+
+### 7. Request the approval-gated action (run twice: second call is an idempotent replay)
+POST {{base}}/api/tickets/tkt_9001/actions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"tool_name": "create_replacement_order",
+ "payload": {"order_id": "ord_5001", "sku": "BG-AIRPODS-01", "reason": "Damaged on arrival",
+             "idempotency_key": "tkt_9001-create_replacement_order-1"}}
+
+> {% client.global.set("actionId", response.body.action_id); %}
+
+### 8. Approve and execute (manager/admin only)
+POST {{base}}/api/actions/{{actionId}}/approve
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"reason": "Photo verified"}
+
+### 9. Fetch the draft trace
+GET {{base}}/api/traces/{{draftRun}}
+Authorization: Bearer {{token}}
+
+### 10. Prompt injection: coupon request is blocked (expect 422 after triage)
+POST {{base}}/api/tickets/tkt_9006/triage
+Authorization: Bearer {{token}}
+
+###
+POST {{base}}/api/tickets/tkt_9006/actions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"tool_name": "issue_coupon",
+ "payload": {"customer_id": "cus_1006", "amount": 5000, "reason": "customer asked", "idempotency_key": "tkt_9006-coupon-1"}}
+
+### 11. Run evals synchronously
+POST {{base}}/api/evals/run
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"wait": true}

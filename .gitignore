@@ -1,0 +1,20 @@
+# Java / Maven
+backend/target/
+backend/trustdesk-db/
+*.class
+*.log
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Secrets & local data
+.env
+reports/*
+!reports/.gitkeep
