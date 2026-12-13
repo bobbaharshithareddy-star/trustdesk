@@ -4,7 +4,7 @@
 - AI provider: `deterministic / trustdesk-heuristic-v1`
 - Cases: 8 (passed 8)
 
-## Metric summary
+## Metric summary--
 
 | Metric | Value |
 |---|---|
